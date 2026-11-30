@@ -1,8 +1,31 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+val localKeystoreProps = Properties().apply {
+  val propsFile = rootProject.file("keystore.properties")
+  if (propsFile.isFile) {
+    propsFile.inputStream().use { load(it) }
+  }
+}
+
+fun resolveSigningValue(envKey: String): String? =
+  providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
+    ?: localKeystoreProps.getProperty(envKey)?.takeIf { it.isNotBlank() }
+
+val releaseKeystorePath = resolveSigningValue("KEYSTORE_PATH")
+val releaseKeystorePassword = resolveSigningValue("KEYSTORE_PASSWORD")
+val releaseKeyAlias = resolveSigningValue("KEY_ALIAS")
+val releaseKeyPassword = resolveSigningValue("KEY_PASSWORD")
+val hasReleaseSigning =
+  !releaseKeystorePath.isNullOrBlank() &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
   namespace = "com.xperience.player"
@@ -11,8 +34,23 @@ android {
     applicationId = "com.xperience.player"
     minSdk = 33
     targetSdk = 36
-    versionCode = 1
-    versionName = "0.2-Beta"
+    versionCode = 2
+    versionName = "0.2.1-Beta"
+  }
+
+  signingConfigs {
+    create("release") {
+      if (hasReleaseSigning) {
+        storeFile = file(releaseKeystorePath!!)
+        storePassword = releaseKeystorePassword
+        keyAlias = releaseKeyAlias
+        keyPassword = releaseKeyPassword
+      }
+      // minSdk = 33 (>= 24): disable legacy JAR signing (v1) and enforce modern APK Signature Schemes v2 & v3.
+      enableV1Signing = false
+      enableV2Signing = true
+      enableV3Signing = true
+    }
   }
 
   buildTypes {
@@ -20,7 +58,15 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      if (hasReleaseSigning) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
+  }
+
+  dependenciesInfo {
+    includeInApk = true
+    includeInBundle = true
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17

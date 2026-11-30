@@ -1,4 +1,6 @@
 # Xperience Player R8 / ProGuard rules
+# Intentionally avoids custom obfuscation dictionaries and aggressive class repackaging
+# to minimize heuristic false positives in Google Play Protect.
 
 # Google Cast Framework (manifest-declared OptionsProvider instantiated via reflection)
 -keep class com.xperience.player.service.cast.CastOptionsProvider { *; }
@@ -17,7 +19,7 @@
 -dontwarn org.openjsse.**
 
 # Kotlinx Serialization
--keepattributes *Annotation*, InnerClasses
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 -dontnote kotlinx.serialization.AnnotationsKt
 -keepclassmembers class kotlinx.serialization.json.** {
     *** Companion;

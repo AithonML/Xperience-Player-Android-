@@ -8,3 +8,19 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Signing keys, keystores, and credential properties (never commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+secrets.properties
+
+# Built Android artifacts
+*.apk
+*.aab
+*.idsig

@@ -5,6 +5,13 @@ plugins {
   alias(libs.plugins.kotlin.serialization) apply false
 }
 
-allprojects {
-  layout.buildDirectory.set(file("C:/Users/aitho/.gradle_builds/XperiencePlayer/${project.name}"))
+val isCi = System.getenv("CI")?.equals("true", ignoreCase = true) == true
+val isWindows = System.getProperty("os.name").orEmpty().lowercase().contains("win")
+if (!isCi && isWindows) {
+  val localBuildRoot = file("C:/Users/aitho/.gradle_builds/XperiencePlayer")
+  if (localBuildRoot.parentFile?.exists() == true) {
+    allprojects {
+      layout.buildDirectory.set(file("$localBuildRoot/${project.name}"))
+    }
+  }
 }
